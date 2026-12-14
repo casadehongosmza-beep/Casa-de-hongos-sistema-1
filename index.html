@@ -10,7 +10,30 @@ input,select{width:100%;padding:9px;margin:3px 0 8px;border:1px solid var(--b);b
 label{font-size:12px;color:var(--m)}.btn{background:var(--a);color:#fff;border:0;border-radius:8px;padding:11px;width:100%;font-size:15px;margin:4px 0}.btn.s{background:var(--c);color:var(--a);border:1px solid var(--a)}
 .r{background:var(--c);border:1px solid var(--b);border-radius:10px;padding:9px;margin:6px 0}.al{color:var(--no)}.ok{color:var(--ok)}.tb{overflow-x:auto}table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px solid var(--b);text-align:left;font-size:13px}
 .tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}.tabs button{flex:1;padding:8px 4px;border:1px solid var(--b);background:var(--c);color:var(--t);border-radius:8px;font-size:13px}.tabs .on{background:var(--a);color:#fff}
-#toast{position:fixed;left:10px;right:10px;bottom:72px;background:var(--a);color:#fff;padding:10px;border-radius:8px;display:none;z-index:9;font-size:14px;text-align:center}</style></head><body>
+#toast{position:fixed;left:10px;right:10px;bottom:72px;background:var(--a);color:#fff;padding:10px;border-radius:8px;display:none;z-index:9;font-size:14px;text-align:center}
+/* Desktop navigation and responsive visual refresh */
+@media(min-width:800px){
+ body{padding:22px 30px 36px 252px}
+ h1{font-size:24px;margin:0 0 20px}
+ #app{max-width:1160px;margin:0 auto}
+ nav{top:0;bottom:0;left:0;right:auto;width:228px;height:100vh;flex-direction:column;align-items:stretch;gap:4px;overflow-x:hidden;overflow-y:auto;padding:20px 12px 22px;border-top:0;border-right:1px solid var(--b);box-shadow:2px 0 16px rgba(43,33,24,.06)}
+ nav button{flex:0 0 auto;min-width:0;width:100%;text-align:left;padding:12px 14px;font-size:14px;border-radius:9px;transition:background .15s ease,color .15s ease}
+ nav button:hover{background:rgba(123,79,42,.08);color:var(--a)}
+ nav .on{background:rgba(123,79,42,.12);color:var(--a);font-weight:700}
+ .g{gap:10px}
+ .k,.r{box-shadow:0 2px 9px rgba(43,33,24,.045)}
+ input:focus,select:focus{outline:2px solid rgba(123,79,42,.28);border-color:var(--a)}
+ #toast{left:246px;right:22px;bottom:18px;max-width:720px;margin:0 auto}
+}
+@media(min-width:1200px){.g{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
+@media(max-width:799px){
+ body{padding:10px 10px calc(78px + env(safe-area-inset-bottom,0px))}
+ #app{max-width:760px;margin:0 auto}
+ nav{top:auto;bottom:0;left:0;right:0;width:100%;height:auto;flex-direction:row;gap:0;overflow-x:auto;overflow-y:hidden;padding:0 0 env(safe-area-inset-bottom,0px);border-right:0;border-top:1px solid var(--b);box-shadow:0 -2px 12px rgba(43,33,24,.06)}
+ nav button{flex:1 0 62px;min-width:62px;width:auto;text-align:center;padding:10px 2px;font-size:12px;border-radius:0}
+ nav .on{background:none;color:var(--a);font-weight:700}
+}
+</style></head><body>
 <h1>🍄 Casa de Hongos — Panel <small style="font-weight:400;color:var(--m)">versión corregida</small></h1>
 <section id="cloudGate" style="max-width:520px;margin:28px auto;padding:18px;background:var(--c);border:1px solid var(--b);border-radius:12px">
  <h2>Acceso al panel</h2><p id="cloudMsg">Configurá Supabase para guardar los datos de forma segura y acceder desde tus dispositivos.</p>
@@ -31,7 +54,7 @@ function saveCloudConfig(){const url=$('#sbUrl').value.trim().replace(/\/$/,''),
 function changeCloudConfig(){if(!confirm('Cambiar la conexión de Supabase en este navegador?'))return;localStorage.setItem(CK,'{}');sb=null;cloudUser=null;$('#cloudLogin').style.display='none';$('#cloudSetup').style.display='block';cloudVisible(true);cloudMessage('Ingresá los datos del proyecto Supabase.')}
 async function initCloud(recovering=false){const c=cloudConfig();if(!c.url||!c.key||!window.supabase){if(!window.supabase)cloudMessage('No se pudo cargar el conector de Supabase. Revisá tu conexión a internet.');else cloudMessage('Ingresá la URL y la clave pública de Supabase.');$('#sbUrl').value=c.url||'';$('#sbKey').value=c.key||'';$('#cloudSetup').style.display='block';$('#cloudLogin').style.display='none';cloudVisible(true);return}
  try{sb=window.supabase.createClient(c.url,c.key);const {data,error}=await sb.auth.getSession();if(error)throw error;if(data.session)await loadCloudUser(data.session.user);else{cloudUser=null;cloudMessage('Iniciá sesión o creá una cuenta para abrir el panel.');$('#cloudSetup').style.display='none';$('#cloudLogin').style.display='block';$('#cloudUser').style.display='none';cloudVisible(true)}sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'&&session?.user)loadCloudUser(session.user);else if(event==='SIGNED_OUT'){cloudUser=null;cloudVisible(true);$('#cloudLogin').style.display='block';$('#cloudUser').style.display='none';cloudMessage('Sesión cerrada.')}})}catch(e){const msg=e.message||String(e);if(/anonymous sign-ins are disabled/i.test(msg)&&!recovering){const ref=c.url.match(/^https:\/\/([^.]+)\.supabase\.co/i)?.[1],storageKey=sb?.auth?.storageKey||(ref?'sb-'+ref+'-auth-token':null);if(storageKey)localStorage.removeItem(storageKey);return initCloud(true)}cloudMessage('No se pudo conectar: '+msg);cloudVisible(true)}}
-async function loadCloudUser(user){if(!sb||cloudLoading)return;cloudLoading=true;try{const {data,error}=await sb.from('app_state').select('state').eq('user_id',user.id).maybeSingle();if(error)throw error;cloudUser=user;$('#cloudEmail').textContent=user.email||'Cuenta';$('#cloudSetup').style.display='none';$('#cloudLogin').style.display='none';$('#cloudUser').style.display='block';if(data?.state){D=data.state;try{await cloudBackupSnapshot(D)}catch(e){console.warn('No se pudo crear la copia automática',e)}}else await cloudSaveNow();save();cloudVisible(false);render();cloudMessage('Datos sincronizados con Supabase.')}catch(e){cloudUser=null;cloudVisible(true);cloudMessage('No se pudo leer la tabla app_state. Ejecutá primero el SQL incluido en supabase/schema.sql. Detalle: '+(e.message||e))}finally{cloudLoading=false}}
+async function loadCloudUser(user){if(!sb||cloudLoading)return;cloudLoading=true;try{const {data,error}=await sb.from('app_state').select('state').eq('user_id',user.id).maybeSingle();if(error)throw error;cloudUser=user;$('#cloudEmail').textContent=user.email||'Cuenta';$('#cloudSetup').style.display='none';$('#cloudLogin').style.display='none';$('#cloudUser').style.display='block';if(data?.state){D=data.state;ensureMilanesaSetup();try{await cloudBackupSnapshot(D)}catch(e){console.warn('No se pudo crear la copia automática',e)}}else await cloudSaveNow();save();cloudVisible(false);render();cloudMessage('Datos sincronizados con Supabase.')}catch(e){cloudUser=null;cloudVisible(true);cloudMessage('No se pudo leer la tabla app_state. Ejecutá primero el SQL incluido en supabase/schema.sql. Detalle: '+(e.message||e))}finally{cloudLoading=false}}
 async function cloudSignIn(){if(!sb)return;const email=$('#authEmail').value.trim(),password=$('#authPassword').value;if(!email||!password)return cloudMessage('Completá email y contraseña para iniciar sesión.');const {error}=await sb.auth.signInWithPassword({email,password});if(error)cloudMessage(error.message)}
 async function cloudSignUp(){if(!sb)return;const email=$('#authEmail').value.trim(),password=$('#authPassword').value;if(!email||!password)return cloudMessage('Completá email y contraseña para crear una cuenta.');const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin}});if(error)cloudMessage(error.message);else if(!data.session)cloudMessage('Cuenta creada. Revisá tu email para confirmar la cuenta y después iniciá sesión.')}
 async function cloudResendSignup(){if(!sb)return;const email=$('#authEmail').value.trim();if(!email)return cloudMessage('Ingresá tu email para reenviar la confirmación.');const {error}=await sb.auth.resend({type:'signup',email,options:{emailRedirectTo:window.location.origin}});if(error)cloudMessage(error.message);else cloudMessage('Te enviamos un enlace nuevo. Usá el correo más reciente y abrilo una sola vez.')}
@@ -75,8 +98,14 @@ if(!D.prods.some(p=>p.n=='Gírgola 1 kg'))D.prods.splice(D.prods.findIndex(p=>p.
 ['Extracto doble Melena de león','Extracto doble Reishi'].forEach(n=>{if(!D.prods.some(p=>p.n==n))D.prods.splice(D.prods.findIndex(p=>p.n=='Visita'),0,{n,u:'Otros',p:0,c:0,s:0,m:2})});
 if(!D.prods.some(p=>p.n=='Gírgola gondolera 250 g'))D.prods.splice(D.prods.findIndex(p=>p.n=='Gírgola 1 kg')+1,0,{n:'Gírgola gondolera 250 g',u:'Gírgolas',p:0,c:0,s:0,m:0,kg:.25});
 const MILA_KG='Milanesa de gírgolas por kg';
-if(!D.prods.some(p=>p.n==MILA_KG))D.prods.push({n:MILA_KG,u:'Milanesas',p:0,c:0,s:0,m:0,recipe:'mila',internal:true});
-[["Milanesa de gírgolas 250 g",.25],["Milanesa de gírgolas 500 g",.5],["Milanesa de gírgolas 1 kg",1]].forEach(([n,kg])=>{if(!D.prods.some(p=>p.n==n))D.prods.push({n,u:'Milanesas',p:0,c:0,s:0,m:0,kg,stockProduct:MILA_KG,recipe:'mila'})});
+function ensureMilanesaSetup(){
+ D.rec=D.rec||{};D.rec.mila={...def.rec.mila,...(D.rec.mila||{})};
+ D.rec.mila.ins=Array.isArray(D.rec.mila.ins)?D.rec.mila.ins.map((x,i)=>({...def.rec.mila.ins[i],...x})):def.rec.mila.ins.map(x=>({...x}));
+ D.prods=D.prods||[];D.monthlySummaries=D.monthlySummaries||{};
+ if(!D.prods.some(p=>p.n==MILA_KG))D.prods.push({n:MILA_KG,u:'Milanesas',p:0,c:0,s:0,m:0,recipe:'mila',internal:true});
+ [["Milanesa de gírgolas 250 g",.25],["Milanesa de gírgolas 500 g",.5],["Milanesa de gírgolas 1 kg",1]].forEach(([n,kg])=>{if(!D.prods.some(p=>p.n==n))D.prods.push({n,u:'Milanesas',p:0,c:0,s:0,m:0,kg,stockProduct:MILA_KG,recipe:'mila'})});
+}
+ensureMilanesaSetup();
 D.caja0=D.caja0||{};D.clientes=D.clientes||[];
 // Recover customer contact details from previous orders so autocomplete also works for existing customers.
 D.movs.filter(m=>m.t=='venta'&&m.cli).forEach(m=>{let c=D.clientes.find(x=>x.n.toLowerCase()==m.cli.toLowerCase());if(!c){c={n:m.cli};D.clientes.push(c)}if(m.tel)c.tel=c.tel||m.tel;if(m.dir)c.dir=c.dir||m.dir});
@@ -115,7 +144,7 @@ function calc(){
  const gan=ing-cmv+env-gT-fijo,mc=ing?(ing-cmv)/ing:0;
  const sd=saldos(),sum=o=>Object.values(o).filter(x=>x>0.5).reduce((a,x)=>a+x,0),cobrar=sum(sd.C),pagar=sum(sd.V);
  return{ing,cmv,gT,gan,mc,cobrar,pagar,fijo,fijoGen,sinAbs,envC:v.reduce((a,m)=>a+m.env,0),envK:v.reduce((a,m)=>a+m.envR,0),dto:[...M('venta'),...M('visita')].reduce((a,m)=>a+(m.dp||0)*(m.q||m.pers||0),0),pe:mc>0?(fijo+gT)/mc:0,env};}
-function render(){recalc();
+function render(){ensureMilanesaSetup();recalc();
  $('#nav').innerHTML=TABS.map(t=>`<button class="${t==tab?'on':''}" onclick="tab='${t}';render()">${t}</button>`).join('');
  $('#app').innerHTML=({Panel:pPanel,Cargar:pCargar,Producción:pProduccion,Estadísticas:pEstadisticas,Repartos:pRep,Stock:pStock,'Rentab.':pRent,Config:pCfg,Visitas:pVis,Cuentas:pCuentas,Ventas:pVentas,Gastos:pGastos})[tab]();if(tab==='Config')loadCloudBackups()}
 function pPanel(){const c=calc(),pr=M('prod'),al=[];
@@ -144,8 +173,7 @@ function fld([id,l,t],k){let o='';const v=id=='f'?hoy():k=='mila'&&id=='q'?D.rec
 const CT=[['venta','Venta'],['otros','Extractos'],['compra','Compra'],['gasto','Gasto'],['visita','Visita']];
 const frm=(k,tit)=>`<h2>${tit}</h2>${FD[k].map(x=>fld(x,k)).join('')}<button class="btn" onclick="guardar('${k}')">Guardar</button>`;
 let ventaLineas=1;
-function filaVenta(i){return`<div class="r sale-line" data-line="${i}"><label>Producto ${i+1}</label><select class="sale-prod" id="venta_prod_${i}">${D.prods.filter(p=>!p.internal&&(p.u!='Visitas'&&!p.combo||p.combo)).map(p=>`<option value="${p.n}">${promoOn(p)?'🏷 ':''}${p.n}${promoOn(p)?' · promo '+$$$(p.promo):''}</option>`).join('')}</select><label>Cantidad</label><input class="sale-qty" id="venta_qty_${i}" type="number" min="0.01" step="any" inputmode="decimal"><label>Precio unitario (opcional)</label><input class="sale-price" id="venta_price_${i}" type="number" min="0" step="any" inputmode="decimal" placeholder="Precio vigente${i?'':' · promo si hay'}">${i?`<button type="button" onclick="quitarVentaLinea(${i})">Quitar producto</button>`:''}</div>`}
-function agregarVentaLinea(){const c=$('#ventaLineas');if(!c)return;const i=ventaLineas++;c.insertAdjacentHTML('beforeend',filaVenta(i))}
+function filaVenta(i){const option=p=>`<option value="${p.n}">${promoOn(p)?'🏷 ':''}${p.n}${promoOn(p)?' · promo '+$$$(p.promo):''}</option>`,milas=D.prods.filter(p=>p.recipe=='mila'&&p.stockProduct),others=D.prods.filter(p=>!p.internal&&p.recipe!='mila'&&(p.u!='Visitas'&&!p.combo||p.combo));return`<div class="r sale-line" data-line="${i}"><label>Producto ${i+1}</label><select class="sale-prod" id="venta_prod_${i}"><optgroup label="Milanesas de gírgolas">${milas.map(option).join('')}</optgroup><optgroup label="Otros productos">${others.map(option).join('')}</optgroup></select><label>Cantidad</label><input class="sale-qty" id="venta_qty_${i}" type="number" min="0.01" step="any" inputmode="decimal"><label>Precio unitario (opcional)</label><input class="sale-price" id="venta_price_${i}" type="number" min="0" step="any" inputmode="decimal" placeholder="Precio vigente${i?'':' · promo si hay'}">${i?`<button type="button" onclick="quitarVentaLinea(${i})">Quitar producto</button>`:''}</div>`}function agregarVentaLinea(){const c=$('#ventaLineas');if(!c)return;const i=ventaLineas++;c.insertAdjacentHTML('beforeend',filaVenta(i))}
 function quitarVentaLinea(i){const e=document.querySelector(`[data-line="${i}"]`);if(e)e.remove()}
 function frmVenta(){ventaLineas=1;return`<h2>Venta</h2><label>Fecha</label><input id="venta_f" type="date" value="${hoy()}"><div id="ventaLineas">${filaVenta(0)}</div><button type="button" onclick="agregarVentaLinea()">+ Agregar otro producto</button>${FD.venta.filter(([id])=>!['f','p','q','pr'].includes(id)).map(x=>fld(x,'venta')).join('')}<button class="btn" onclick="guardar('venta')">Guardar pedido</button>`}
 function pCargar(){if(!CT.some(c=>c[0]==ft))ft='venta';
